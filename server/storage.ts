@@ -1,37 +1,34 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { snippets, type Snippet, type InsertSnippet } from "@shared/schema";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createSnippet(snippet: InsertSnippet): Promise<Snippet>;
+  getSnippet(id: number): Promise<Snippet | undefined>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private snippets: Map<number, Snippet>;
+  private currentId: number;
 
   constructor() {
-    this.users = new Map();
+    this.snippets = new Map();
+    this.currentId = 1;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async createSnippet(insertSnippet: InsertSnippet): Promise<Snippet> {
+    const id = this.currentId++;
+    const snippet: Snippet = { 
+      ...insertSnippet, 
+      id, 
+      pythonCode: insertSnippet.pythonCode ?? null,
+      output: insertSnippet.output ?? null,
+      createdAt: new Date() 
+    };
+    this.snippets.set(id, snippet);
+    return snippet;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getSnippet(id: number): Promise<Snippet | undefined> {
+    return this.snippets.get(id);
   }
 }
 
